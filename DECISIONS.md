@@ -438,3 +438,30 @@ No entries exist in this file for D-16, D-17, D-18, or D-19. `C-MORE-brand-style
 - **Scope creep check:** in scope — explicitly requested, scoped down twice via direct clarification (Reporting Unit naming; dual progress indicators) rather than assumed
 - **Spec version bump:** no
 - **Tags:** #g-3 #rebrand #ia #sidebar-nav #dark-mode #progress-indicators #reporting-unit
+
+---
+
+## D-26: Home page visual upgrade — donut chart, value-chain diagram, facilities overview, action center
+
+- **Date:** 2026-12-04
+- **Goal:** G-3
+- **Spec section affected:** none — visual/UX addition on top of Home (itself a D-25 addition, not in the original product-spec.md)
+- **Status:** adopted
+- **Trigger:** After reviewing D-25's Home-page mock-up (screenshots), Andrea asked for Home to be "more visual": a donut chart at minimum (not a plain pie) the user can click into with an actionable "X% of your emissions come from this" callout; a diagram of the facility/value chain showing upstream and downstream operations with scope labels, also clickable; an action center with reduction/mitigation measures for identified high-emitting categories; and a graphic overview of the facilities/organizational boundary.
+- **Confirmed with Andrea via `AskUserQuestion` before building (all her "Recommended" picks):**
+  - Home gets all of this — Results stays the unchanged detail/audit-trail page.
+  - Build **both** a generic value-chain diagram (Upstream → Operations → Downstream) **and** a diagram of the actual 4 facilities — not one or the other.
+  - Action Center's reduction measures come from a **static curated list** per category, not a real tracked-targets/progress system (which would need new schema — out of scope for this pass).
+  - The facilities/organizational-boundary overview is **org-chart-style cards**, not a map (no lat/long data exists for this).
+- **What was built:**
+  - `DonutChart.jsx` replaces `ScopePieChart.jsx` outright (not kept alongside it) — real SVG ring slices (not a CSS conic-gradient background), a center running total, every slice and legend row is a real click target. Click currently navigates to Results; it does not yet deep-link into Results' own Scope filter (flagged as a possible follow-up, not requested).
+  - A "Most of your emissions (X%) come from Scope Y" callout next to the donut.
+  - `ValueChainDiagram.jsx` + `src/lib/valueChainStages.js`: three clickable stages (Upstream/Operations/Downstream) bucketed from each result's `category` string. **This bucketing is a presentation simplification Claude Code invented, not a GHG Protocol Category 1-15 breakdown or a new schema field** — today's data model only classifies by Scope 1/2/3. Purchased Goods & Services/Feed Production/Land Use Change were judged "Upstream," Packaging/Waste "Downstream," everything else defaults to "Operations." Flagged in code comments and PROGRESS.md as provisional; a rigorous split would need a real category→stage field.
+  - `FacilitiesOverview.jsx`: a trunk node ("PurePastures Dairy Cooperative") above a grid of one card per facility, each with its own Scope 1/2/3 mini stacked-bar, built from `facility_reporting_period` + `emissions_results` joined on `activity.facility` — no new schema.
+  - `ActionCenter.jsx` + `src/lib/reductionMeasures.js`: the top 3 emitting categories (by summed `result_tco2e`) each get 1-2 measures from a new static dictionary, same pattern as the existing `labels.js`/`tooltips.js` frontend dictionaries. **The measure text itself is Claude Code's own drafting, not supplied or reviewed by Andrea** — flagged in PROGRESS.md Remaining work as needing a content-accuracy pass before this is relied on by end users.
+  - A top-of-page "immediate call to action" banner (next incomplete checklist item, or a "go to Results" prompt once the inventory is complete).
+- **Reasoning:** A donut/value-chain/facilities/action-center feature set this large, with several genuinely ambiguous calls (what does "the facility or the value chain" diagram actually show; where do reduction measures come from; map vs. cards), was scoped via direct clarification rather than guessed — consistent with how D-25's redesign was handled. A mock-up (screenshots, mocked data) was sent for approval before this save point, per Andrea's own request to review before committing.
+- **Limitation / what this doesn't solve:** No new business logic — Match Step, Fan-out Rule, confidence score, run-rate forecast, and every existing Hard Rule carry over unchanged. Reduction-measure content is unreviewed. Value-chain stage bucketing is a frontend simplification, not certified against any standard. Click-through doesn't deep-link into Results' filters yet.
+- **Scope creep check:** in scope — explicitly requested, scoped down via `AskUserQuestion` rather than assumed (all 4 ambiguous calls resolved before building, not guessed)
+- **Spec version bump:** no
+- **Tags:** #g-3 #home #data-viz #donut #value-chain #action-center #facilities-overview

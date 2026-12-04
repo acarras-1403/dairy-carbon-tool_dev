@@ -102,9 +102,13 @@ Hard rules that hold even if the skill is not loaded:
 - Past entries: collapsed-by-default sections, not tabs — Activity Data's at the bottom of its page, Facility Data's on the Reporting Unit page.
 
 ### Home
+- A top-of-page call-to-action banner: the next incomplete checklist item, or a "go to Results" prompt once the inventory is complete (D-26).
 - App-wide completion tracker, 5 items tied to the real GHG-inventory workflow (Reporting Unit on file for the current year; Scope 1/2/3 activity data entered; Results calculated), each with a one-line "why this matters" note and a ✓/missing marker, each linking to the section that resolves it.
-- Scope 1/2/3 pie chart (a different chart type from Results' stacked bar, by design) summing `result_tco2e` per scope from `emissions_results`; missing-activity-data callouts when a scope has no entries, with a jump-link to Activity Data Entry.
 - KPI/stat tiles (icon + number): total tCO2e, activity data entry count, facilities on file for the current year, pending-validation count.
+- Donut chart (`DonutChart.jsx`, D-26 — not a plain pie) summing `result_tco2e` per scope from `emissions_results`; every slice/legend row is a real click target (navigates to Results); a "Most of your emissions (X%) come from Scope Y" callout; missing-activity-data callouts when a scope has no entries, with a jump-link to Activity Data Entry.
+- Value-chain diagram (`ValueChainDiagram.jsx`, D-26): Upstream → Your Operations → Downstream, each clickable. The upstream/operations/downstream split is a frontend presentation simplification (`src/lib/valueChainStages.js`), not a GHG Protocol Category 1-15 breakdown or a schema field — do not present it as more rigorous than that.
+- Organizational boundary overview (`FacilitiesOverview.jsx`, D-26): org-chart-style cards, one per facility, each with its own Scope 1/2/3 mini-bar, clickable. No map/geocoding.
+- Action Center (`ActionCenter.jsx`, D-26): top 3 emitting categories with 1-2 reduction measures each, from a static dictionary (`src/lib/reductionMeasures.js`) — not tied to any tracked target/progress schema. Measure content is Claude Code's own drafting and has not been reviewed for accuracy (see PROGRESS.md Remaining work) — do not present it as vetted advice until the builder has reviewed it.
 
 ### Activity Data Entry
 - CSV import target fields, exact match: facility, purchase_date, emission_source, activity_data_value, data_quality_rating, notes, evidence_link, reviewer.

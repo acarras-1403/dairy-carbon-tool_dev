@@ -4,9 +4,9 @@
 > anything. Update it at every save point. Replace content — do not append.
 > History lives in git.
 
-**Session:** 6 — Tool A/Tool B merge (Phases 1–4) + sidebar/Home redesign (D-25), both complete
-**Last updated:** 2026-11-21 — by Claude Code, session 6
-**Live URL:** https://calm-croquembouche-76181c.netlify.app/ — not yet redeployed with this session's work; still serving the pre-merge v7.0 build as of this save point. See Remaining work.
+**Session:** 7 — Home page visual upgrade (donut, value chain diagram, facilities overview, action center — D-26), on top of session 6's merge + sidebar redesign
+**Last updated:** 2026-12-04 — by Claude Code, session 7
+**Live URL:** https://calm-croquembouche-76181c.netlify.app/ — not yet redeployed with this branch's work; still serving the pre-merge v7.0 build as of this save point. See Remaining work.
 
 ## Current state
 
@@ -87,9 +87,9 @@ keeps just the brand mark/wordmark + theme toggle, sidebar takes the nav.
 `ActivityDataEntry.jsx`/`DataReview.jsx`/`App.jsx` for accuracy now that
 there's no modal.
 
-**Verification:** `npm run build` clean after the redesign. Full
-Playwright pass (route interception standing in for the sandbox's blocked
-Supabase network, canned `activity_data`/`facility_reporting_period`/
+**Verification (session 6):** `npm run build` clean after the redesign.
+Full Playwright pass (route interception standing in for the sandbox's
+blocked Supabase network, canned `activity_data`/`facility_reporting_period`/
 `ef_table`/`emissions_results` rows): all four sidebar destinations
 render correctly; Home's completion tracker, KPI tiles and pie chart
 reflect the mocked data correctly in both themes; the blocked-submit flow
@@ -101,10 +101,70 @@ form) confirmed; Results page confirmed unchanged behavior in both
 themes; no console/page errors in any pass. Screenshots not committed
 (verification artifacts only).
 
+**Session 7 — Home page visual upgrade (D-26).** The builder asked, in a
+later session on the same unmerged branch, for Home to be "more visual":
+a donut (not a plain pie) the user can click into, a diagram showing
+upstream/operations/downstream with scope labels, an org-boundary view of
+the facilities, and an action center with reduction/mitigation measures.
+Clarified via `AskUserQuestion` before building (all "Recommended"
+options confirmed): Home gets all of this (Results stays the detail
+page, unchanged); build both a generic value-chain diagram AND a
+real-facilities diagram; action-center measures come from a static
+curated list, not a tracked-targets system; the facilities overview is
+org-chart-style cards, not a map.
+
+New components, all on Home only: `DonutChart.jsx` (replaces
+`ScopePieChart.jsx` — real SVG ring slices, center running total, each
+slice/legend row clickable, navigates to Results), `ValueChainDiagram.jsx`
+(Upstream → Your Operations → Downstream, each clickable; bucketing logic
+in new `src/lib/valueChainStages.js`), `FacilitiesOverview.jsx` (org-chart
+style: one trunk node for "PurePastures Dairy Cooperative," one card per
+facility with its own Scope 1/2/3 mini-bar, clickable), `ActionCenter.jsx`
+(top-3 emitting categories with 1-2 reduction measures each, from new
+static dictionary `src/lib/reductionMeasures.js`). Home also gained a
+top-of-page "immediate call to action" banner (next incomplete checklist
+item, or a "go to Results" prompt once complete) and a "Most of your
+emissions (X%) come from Scope Y" callout next to the donut.
+
+**Known simplification, called out in code comments:** the value-chain
+stage split (upstream/operations/downstream) isn't a real schema field —
+today's data model only classifies by Scope 1/2/3. `valueChainStages.js`
+buckets by `category` string (Purchased Goods & Services/Feed Production/
+Land Use Change → Upstream; Packaging/Waste → Downstream; everything else
+→ Operations) as a presentation-only simplification, flagged as such, not
+presented as a GHG Protocol-certified split.
+
+Click-through on the donut/value-chain/facilities cards currently just
+navigates to Results (`onNavigate('results')`) — it does not yet deep-link
+into Results' own Scope/Facility filters (that would need lifting
+`Dashboard.jsx`'s filter state up to `App.jsx`, a bigger wiring change
+not yet requested).
+
+**Verification (session 7):** `npm run build` clean. Playwright pass with
+a richer mocked dataset (3 facilities with activity across Scope 1/2/3,
+including Purchased Goods and Waste rows to populate the Upstream/
+Downstream buckets) — confirmed in both themes: CTA banner, completion
+tracker, KPI tiles, donut (with correct click targets and the biggest-
+scope callout), value-chain diagram totals/percentages, organizational-
+boundary cards (including a facility with no Reporting Unit entry,
+correctly showing "No Reporting Unit yet" and an empty bar), and the
+action center's top-3-category ranking and measures. No console/page
+errors. Screenshots sent to the builder for approval before this save
+point; approved.
+
 ## Last session
 
-Session 6 (this save point): after the four-phase merge (see git history),
-the builder asked for a broader redesign in the same session — product
+Session 7 (this save point): built Home's visual upgrade per the
+builder's request (donut, value-chain diagram, facilities overview,
+action center — see Current state for detail). Scoped down via
+`AskUserQuestion` before building, consistent with how session 6's
+redesign was scoped. Sent screenshots for approval before committing,
+per the builder's own request to review a mock-up first; approved, then
+committed. Not yet merged to `main` or redeployed — carries forward
+session 6's same not-yet-deployed state.
+
+Session 6 (prior save point, same branch): after the four-phase merge
+(see git history), the builder asked for a broader redesign — product
 rename, sidebar IA replacing the two top tabs, Facility Data promoted to
 a full page, a new Home page (completion tracker + Scope 1/2/3 pie chart +
 KPIs), dual progress indicators (app-wide on Home, per-form on Activity
@@ -113,7 +173,7 @@ rounds of `AskUserQuestion` (confirmed: new name "Company's Carbon
 Footprint"; Facility Data → full page with navigate-on-block; Results as
 one combined section, not two; both progress indicators, not either/or;
 "Reporting Unit" without "Information"). Implemented, verified, logged as
-DECISIONS.md D-25. Not yet merged to `main` or redeployed.
+DECISIONS.md D-25.
 
 ## Remaining work
 
@@ -124,7 +184,9 @@ DECISIONS.md D-25. Not yet merged to `main` or redeployed.
 - [ ] Decide the fate of Tool B's now-redundant standalone repo (`carbon_dashboard_toolb_dev`) and its own Netlify site — deferred until the merge is confirmed working
 - [ ] Bundle-size warning from `npm run build` (one chunk >500kB, driven by jsPDF/html2canvas) — not addressed, flagged for a future pass (code-splitting the PDF export path)
 - [ ] Carried from session 5: walk spec Section 13 acceptance criteria 25–38 against the live deploy once it's redeployed
-- [ ] CLAUDE.md's Business Rules section was rewritten for the new sidebar IA this session — docs/product-spec.md (v7.0, Activity Data Entry half) was NOT updated to match, since it's the original Tool A spec and this IA change came from direct builder request this session, not a spec revision; flag this gap if a future session needs the full spec to reflect the current nav
+- [ ] CLAUDE.md's Business Rules section was rewritten for the new sidebar IA in session 6 — docs/product-spec.md (v7.0, Activity Data Entry half) was NOT updated to match, since it's the original Tool A spec and this IA change came from direct builder request, not a spec revision; flag this gap if a future session needs the full spec to reflect the current nav. CLAUDE.md's Home bullet list also doesn't yet mention session 7's donut/value-chain/facilities/action-center additions — update it alongside the next redeploy-adjacent save point.
+- [ ] Donut/value-chain/facilities click-through only navigates to Results — doesn't yet deep-link into Results' own Scope/Facility filters. Flagged in session 7 as a possible follow-up, not yet requested.
+- [ ] Action Center's reduction measures are a static dictionary (`src/lib/reductionMeasures.js`) the builder has not yet reviewed line-by-line for accuracy/appropriateness to a dairy cooperative's actual operations — worth a content pass before this is shown to end users.
 
 ## Build decisions
 
@@ -139,6 +201,10 @@ DECISIONS.md D-25. Not yet merged to `main` or redeployed.
 - Scope 1/2/3 pie-chart colors (`--scope-1/2/3`) are their own tokens, not reused from `.cat-slot-0..4` directly — deliberate, so future category-palette retuning can't silently change Home's chart.
 - `onOpenFacilityModal` renamed to `onGoToReportingUnit` throughout — the modal concept no longer exists, so the old name would have been misleading.
 - `StatTile`/`icons.jsx` are shared, not duplicated per page — Home and Activity Data Entry both use the same KPI tile component and icon set.
+- Session 7: Home's visual upgrade (donut, value-chain diagram, facilities overview, action center) scoped via `AskUserQuestion` before building — all "Recommended" options confirmed by the builder (Home gets everything, not Results; build both diagrams; static reduction-measures list, not tracked targets; org-chart cards, not a map). See DECISIONS.md D-26.
+- `ScopePieChart.jsx` replaced outright by `DonutChart.jsx` (SVG ring slices, not a CSS conic-gradient) rather than kept alongside it — the builder's "donut as a minimum" made the plain pie obsolete, not an addition.
+- Value-chain upstream/downstream bucketing (`src/lib/valueChainStages.js`) is a new, explicitly-flagged simplification on top of the existing Scope 1/2/3 data model, not a new schema field — categories not explicitly listed default to "Operations" as the safest bucket.
+- Reduction measures are static and curated (`src/lib/reductionMeasures.js`), not tied to any tracked target/progress schema — confirmed explicitly as the simpler of two options offered.
 
 ## Known issues
 
@@ -147,12 +213,15 @@ DECISIONS.md D-25. Not yet merged to `main` or redeployed.
 - Carried from session 5, still true: this session's sandbox again blocked outbound HTTPS to `*.supabase.co`/`*.netlify.app` (org egress policy) — all verification used mocked network responses instead of a live round-trip.
 - Carried from session 5: two Supabase projects outside this tool's canonical schema remain in the org (`purepastures-ghg`, id `uioxedvoaqtijtrvzxzl`; `acarras-1403's Project`, id `pcjsoczuzfbniwqxgfji`, INACTIVE). Cleanup remains a builder decision.
 - Home's "Scope N activity data entered" checklist items read Scope off `src/data/lookups.js`'s own category→scope hierarchy (Tool A's entry-time classification), while Results' scope totals read `scope` off the matched `ef_table` row (Tool B's classification, via `emissions_results`). These are two different scope-assignment paths that happen to agree for the current fixed `SOURCES`/`ef_table` data, but aren't structurally guaranteed to — a future session changing either lookup table should double check they still line up.
+- The value-chain diagram's upstream/operations/downstream split is a presentation-only simplification (session 7) — it is not a GHG Protocol Category 1-15 breakdown, and categories outside the small hardcoded upstream/downstream lists default to "Operations." If the builder wants a rigorous value-chain categorization later, that likely needs a real category→stage field, not this frontend bucketing.
 
 ## Notes for next session
 
 Merge `claude/tool-build-njvj7x` to `main` once the builder confirms, and
-redeploy. Then do a live pass: confirm Home's completion tracker and pie
-chart render correctly against real data (not mocked), confirm the
-Reporting Unit blocked-submit flow end-to-end live, confirm the derived
-status-color palette reads correctly in practice, and revisit the
+redeploy. Then do a live pass: confirm Home's completion tracker, donut,
+value-chain diagram, facilities overview, and action center all render
+correctly against real data (not mocked), confirm the Reporting Unit
+blocked-submit flow end-to-end live, confirm the derived status-color
+palette reads correctly in practice, have the builder review the Action
+Center's reduction-measure content for accuracy, and revisit the
 deferred Tool B repo/site-retirement decision.

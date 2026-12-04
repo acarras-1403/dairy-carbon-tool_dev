@@ -1,6 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
 import StatTile from './StatTile.jsx'
-import ScopePieChart from './ScopePieChart.jsx'
+import DonutChart from './DonutChart.jsx'
+import ValueChainDiagram from './ValueChainDiagram.jsx'
+import FacilitiesOverview from './FacilitiesOverview.jsx'
+import ActionCenter from './ActionCenter.jsx'
 import { IconLeaf, IconDocument, IconBuilding, IconCheck, IconWarning } from './icons.jsx'
 import { deriveHierarchy } from '../data/lookups.js'
 import { currentYear } from '../lib/periods.js'
@@ -17,10 +20,13 @@ function shortScope(sourceId) {
   return name.match(/^Scope \d/)?.[0] ?? null
 }
 
-// Landing page (D-25-style IA change) — an at-a-glance view of the whole
-// GHG-inventory workflow, not a detail view. Detail (per-row audit trail,
-// filters, export) stays on Results; this page only answers "where do
-// things stand and what's next."
+// Landing page — an at-a-glance view of the whole GHG-inventory workflow,
+// not a detail view. Detail (per-row audit trail, filters, export) stays
+// on Results; this page only answers "where do things stand and what's
+// next," now with more visual/actionable framing per the builder's
+// December redesign request: a donut (not a plain pie), a simplified
+// value-chain diagram, an org-chart-style facilities overview, and a
+// static Action Center — see DECISIONS.md for the follow-up entry.
 export default function Home({ entries, facilityEntries, onNavigate }) {
   const [resultsData, setResultsData] = useState(null)
   const [loading, setLoading] = useState(true)
@@ -112,17 +118,51 @@ export default function Home({ entries, facilityEntries, onNavigate }) {
     },
   ]
   const doneCount = checklist.filter((c) => c.done).length
+  const firstMissing = checklist.find((c) => !c.done)
 
   const missingScopes = SCOPE_META.filter((s) => !scopeHasEntries.has(s.key))
 
+  const biggestScope = [...scopeTotals.entries()].reduce(
+    (best, [key, value]) => (value > (best?.value ?? -1) ? { key, value } : best),
+    null,
+  )
+  const biggestSharePct = totalTco2e > 0 && biggestScope ? Math.round((biggestScope.value / totalTco2e) * 100) : 0
+
   return (
-    <div className="mx-auto max-w-4xl space-y-8">
+    <div className="mx-auto max-w-5xl space-y-8">
       <div className="space-y-2">
         <h1 className="font-serif text-xl font-bold text-accent">Home</h1>
         <p className="text-sm text-slate">
           Where your GHG inventory stands right now, and what's left to do.
         </p>
       </div>
+
+      {/* Immediate call to action — the one thing a visitor should do next. */}
+      {!loading && (
+        <div className="card flex flex-wrap items-center justify-between gap-3 border-accent/30 bg-accent/5">
+          {firstMissing ? (
+            <>
+              <p className="text-sm text-ink">
+                <span className="font-semibold">{checklist.length - doneCount} step(s) left.</span> Next up:{' '}
+                {firstMissing.label}.
+              </p>
+              <button type="button" className="btn-primary shrink-0" onClick={() => onNavigate(firstMissing.goTo)}>
+                {firstMissing.label}
+              </button>
+            </>
+          ) : (
+            <>
+              <p className="text-sm text-ink">
+                <span className="font-semibold">Your GHG inventory is complete.</span> Explore the full breakdown and
+                audit trail in Results.
+              </p>
+              <button type="button" className="btn-primary shrink-0" onClick={() => onNavigate('results')}>
+                Go to Results
+              </button>
+            </>
+          )}
+        </div>
+      )}
 
       <div className="card space-y-4">
         <div className="flex items-center justify-between gap-4">
@@ -174,7 +214,17 @@ export default function Home({ entries, facilityEntries, onNavigate }) {
         {loading ? (
           <p className="text-sm text-slate">Loading…</p>
         ) : totalTco2e > 0 ? (
-          <ScopePieChart data={SCOPE_META.map((s) => ({ scope: s.key, value: scopeTotals.get(s.key) ?? 0, color: s.color }))} />
+          <>
+            {biggestScope && biggestSharePct > 0 && (
+              <p className="rounded-md bg-accent/10 px-3 py-2 text-sm font-medium text-ink">
+                Most of your emissions ({biggestSharePct}%) come from {biggestScope.key}.
+              </p>
+            )}
+            <DonutChart
+              data={SCOPE_META.map((s) => ({ scope: s.key, value: scopeTotals.get(s.key) ?? 0, color: s.color }))}
+              onSliceClick={() => onNavigate('results')}
+            />
+          </>
         ) : (
           <p className="text-sm text-slate">
             No calculated results yet. Add activity data and run Recalculate on the Results page.
@@ -194,6 +244,12 @@ export default function Home({ entries, facilityEntries, onNavigate }) {
           </div>
         )}
       </div>
+
+      {!loading && hasResults && <ValueChainDiagram results={results} onNavigate={onNavigate} />}
+
+      <FacilitiesOverview facilityEntries={facilityEntries} results={results} onNavigate={onNavigate} />
+
+      {!loading && <ActionCenter results={results} />}
     </div>
   )
 }
