@@ -54,6 +54,11 @@
   --scope-1: #7a1f2b;
   --scope-2: #9f5f2e;
   --scope-3: #a7bf6f;
+  /* Sage, the brand doc's flat decorative color (#8A9A7B) — "lines, icons,
+     section backgrounds... never text, never a button fill." Theme-
+     invariant like --surface-strong, since it's a fixed brand color, not
+     a themed surface. Used by the header's wordmark lockup. */
+  --sage: #8a9a7b;
 }
 
 :root[data-theme='dark'] {
@@ -105,6 +110,7 @@
   --color-scope1: var(--scope-1);
   --color-scope2: var(--scope-2);
   --color-scope3: var(--scope-3);
+  --color-sage: var(--sage);
   /* Fixed one-off, ported as-is from Tool B — never themed. Used only by
      the run-rate forecast's suppressed-months banner. Pending builder
      sign-off on whether it stays its own color or folds into `warning`. */

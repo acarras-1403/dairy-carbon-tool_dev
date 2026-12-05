@@ -102,9 +102,16 @@ export default function App() {
     <div className="flex min-h-screen flex-col bg-offwhite">
       <header className="border-b border-line bg-surface">
         <div className="flex items-center justify-between gap-4 px-4 py-3">
-          <div className="flex items-center gap-2">
-            <span className="inline-block h-4 w-4 rounded-sm bg-accent" aria-hidden />
-            <span className="font-serif text-base font-bold text-accent">Company's Carbon Footprint</span>
+          <div className="flex items-center gap-3">
+            {/* Brand doc: no logo file exists in this repo, and the real
+                tree-ring icon is explicitly "do not recreate or imitate"
+                — the sanctioned fallback is a plain wordmark. The sage
+                bar is a decorative line (brand-sanctioned use of sage),
+                not an invented icon. See DECISIONS.md D-27. */}
+            <span className="h-6 w-0.5 shrink-0 rounded-full bg-sage" aria-hidden="true" />
+            <span className="font-serif text-lg font-semibold tracking-tight text-accent">
+              Company's Carbon Footprint
+            </span>
           </div>
           <ThemeToggle theme={theme} onToggle={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))} />
         </div>

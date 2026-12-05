@@ -465,3 +465,23 @@ No entries exist in this file for D-16, D-17, D-18, or D-19. `C-MORE-brand-style
 - **Scope creep check:** in scope — explicitly requested, scoped down via `AskUserQuestion` rather than assumed (all 4 ambiguous calls resolved before building, not guessed)
 - **Spec version bump:** no
 - **Tags:** #g-3 #home #data-viz #donut #value-chain #action-center #facilities-overview
+
+---
+
+## D-27: Header brand mark — drop the plain square, confirm Netlify account identity
+
+- **Date:** 2026-12-05
+- **Goal:** G-3
+- **Spec section affected:** none — UI polish + an operational verification, not a business-rule change
+- **Status:** adopted
+- **Trigger:** Andrea said the header "logo" didn't look good — "just a square," asked for something closer to her own personal brand treatment. Same message also raised two live-deploy concerns: the Netlify site name she expected looked different from what was reported ("like carbon or GHG, something"), and a worry that the Netlify MCP connection in this session might actually be authenticated to a different account ("Mirarte Psicología") rather than hers, which could explain deploy trouble.
+- **Investigated and resolved (not assumed):**
+  - Called the Netlify MCP's `get-user` operation directly: the connection is authenticated as **Andrea Carrascosa, acarrascosaflores@gmail.com** — not Mirarte Psicología. `site_count: 7` matches exactly the 7 sites this session can see (`purepastures-datacollection`, `purepastures-ghg`, `ghgdashboarddev`, `lca-studio`, `corporate-dm-matrix`, `cumple-adri-oyt3`, `cumple-adri-2026`) — her own account, not someone else's.
+  - Re-confirmed `purepastures-datacollection` is the correct, currently-connected site for this exact repo (not a guess): PR #8's own GitHub status check was literally named `netlify/purepastures-datacollection/deploy-preview`, and that site's resulting production deploy's `commit_url` pointed at this repo's merge commit. No site named anything with "carbon" exists among her 7 sites; `purepastures-ghg` (contains "ghg") is the *old*, already-corrected-away-from site from an earlier session's mixup, and `ghgdashboarddev` is very likely Tool B's separate site (`carbon_dashboard_toolb_dev`'s own deploy target), not this repo's. Flagged back to Andrea to confirm if she meant something else — not silently overridden.
+  - **Conclusion: the Netlify connection was never the blocker.** Deploy had already succeeded (see PROGRESS.md session 7).
+- **Logo change:** `.claude/skills/granate-sage/SOURCE-brand-system.md` Section 5 is explicit: the real logo is "Andrea Carrascosa" as a PNG plus a tree-ring icon, and **"If the files are not in the repo, set the name as a text wordmark in Source Serif 4 600, granate. Do not recreate or imitate the icon."** Neither file exists in this repo (confirmed by search). So the brand-compliant fix is not a new invented icon — it's dropping the placeholder square and leaning on the wordmark itself: `App.jsx`'s header now reads a plain Source Serif 4 600 Granate wordmark ("Company's Carbon Footprint") next to a thin sage vertical rule (an explicitly sanctioned decorative use of sage — "lines, icons, section backgrounds" — not an icon, not an imitation of the tree-ring mark). New token `--sage: #8A9A7B` / `--color-sage` added to `src/index.css` (theme-invariant, like `--surface-strong`) since the brand doc names Sage as a real brand color that previously only existed baked into the categorical chart scale, not as a general-purpose decorative utility.
+- **Reasoning:** Respecting "do not recreate or imitate the icon" literally — inventing a geometric mark (a ring, a leaf) risked exactly what the brand doc forbids. The documented fallback already exists and just wasn't being used (a plain colored square isn't a text wordmark).
+- **Limitation / what this doesn't solve:** If Andrea has the actual tree-ring icon file or wants to commission/upload one, that supersedes this wordmark-only treatment — this is the stopgap the brand doc itself prescribes, not a final logo.
+- **Scope creep check:** in scope — both parts explicitly raised by the builder in one message
+- **Spec version bump:** no
+- **Tags:** #g-3 #brand #logo #netlify #wordmark
