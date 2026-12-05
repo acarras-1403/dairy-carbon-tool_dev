@@ -14,7 +14,7 @@ import { findFacilityMatch } from '../lib/facilityMatch.js'
 import { yearFromPeriod } from '../lib/periods.js'
 import { insertActivityData } from '../lib/supabaseData.js'
 
-function ReviewRow({ row, facilityPeriods, onPromote, onDiscard, onOpenFacilityModal }) {
+function ReviewRow({ row, facilityPeriods, onPromote, onDiscard, onGoToReportingUnit }) {
   const [form, setForm] = useState({
     reporting_period: row.reporting_period,
     facility_id: row.facility_id,
@@ -97,7 +97,7 @@ function ReviewRow({ row, facilityPeriods, onPromote, onDiscard, onOpenFacilityM
 
   return (
     <div className="rounded-md border border-line p-4 space-y-3">
-      <p className="text-sm font-medium text-red-700 dark:text-red-400">{row.issues.join('; ')}</p>
+      <p className="text-sm font-medium text-danger">{row.issues.join('; ')}</p>
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <div>
@@ -231,13 +231,13 @@ function ReviewRow({ row, facilityPeriods, onPromote, onDiscard, onOpenFacilityM
         </div>
       </div>
 
-      {promoteError && <p className="text-sm text-red-600 dark:text-red-400">{promoteError}</p>}
+      {promoteError && <p className="text-sm text-danger">{promoteError}</p>}
 
       <div className="flex flex-wrap justify-end gap-2">
         <button
           className="btn-ghost"
           onClick={() =>
-            onOpenFacilityModal({
+            onGoToReportingUnit({
               facility_id: form.facility_id,
               reporting_year: yearFromPeriod(form.reporting_period),
             })
@@ -259,12 +259,12 @@ function ReviewRow({ row, facilityPeriods, onPromote, onDiscard, onOpenFacilityM
 // Holds only flagged rows from CSV import (spec Section 8) — never written
 // to Supabase until promoted. Fix and promote (persists), or discard. Lives
 // inside Activity Data Entry (v7.0 — no separate step/page anymore).
-export default function DataReview({ rows, facilityPeriods, onPromote, onDiscard, onOpenFacilityModal }) {
+export default function DataReview({ rows, facilityPeriods, onPromote, onDiscard, onGoToReportingUnit }) {
   if (rows.length === 0) return null
 
   return (
     <section className="card space-y-4">
-      <h2 className="text-lg font-semibold text-accent">
+      <h2 className="font-serif text-lg font-semibold text-accent">
         Data Review — needs attention ({rows.length})
       </h2>
       <p className="text-sm text-slate">
@@ -280,7 +280,7 @@ export default function DataReview({ rows, facilityPeriods, onPromote, onDiscard
             facilityPeriods={facilityPeriods}
             onPromote={onPromote}
             onDiscard={onDiscard}
-            onOpenFacilityModal={onOpenFacilityModal}
+            onGoToReportingUnit={onGoToReportingUnit}
           />
         ))}
       </div>

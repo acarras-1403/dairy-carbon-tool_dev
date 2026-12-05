@@ -1,33 +1,114 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss";
 
-/* C-MORE v2 token pair (CLAUDE.md Brand hard rules). Neutrals lead in both
-   themes; --accent is the only role that swaps identity (Deep Blue in
-   light, Lime in dark) — every component class below reads these
-   variables instead of hardcoding a theme's colors. */
+/* Brand: Andrea Carrascosa's personal system (Granate/Sage), approved +
+   derived sections per brand-system.md (uploaded 2026-11-20; proven in the
+   LCA-Studio build). Replaces the placeholder "C-MORE" brand this tool
+   used before — C-MORE was never an official file, just a stand-in (see
+   DECISIONS.md for the replacement entry).
+
+   Tailwind v4 generates `dark:` off prefers-color-scheme by default — this
+   app ties dark mode to a `data-theme="dark"` attribute on <html>
+   (src/lib/theme.js), per the brand doc's own convention, not OS
+   preference or a class — so the variant is declared explicitly below.
+   Only a couple of plain `dark:text-red-*` error-message spots use this
+   variant; every themed color goes through the CSS custom properties
+   instead. */
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
 :root {
   color-scheme: light;
-  --bg: #fafafa;
+  --bg: #f7f5f2;
   --surface: #ffffff;
-  --border: #e6e7ec;
-  --ink: #1f2333;
-  --slate: #5b6072;
-  /* rgb triplet (not hex) so Tailwind's `<alpha-value>` opacity modifiers
-     (bg-accent/5, ring-accent/30, …) work against a CSS-variable color. */
-  --accent-rgb: 20 26 50; /* #141A32 Deep Blue */
-  --accent-contrast: #fafafa;
+  --surface-alt: #e6ebe1;
+  --border: #d9d4cc;
+  --ink: #1f1d1b;
+  /* Brand doc splits secondary text into text-muted (sage-dark) and
+     text-meta (warm-grey) — collapsed to one tier here (confirmed this
+     session) since every existing component only ever had one. */
+  --slate: #5e6e52;
+  /* rgb triplets (not hex) so Tailwind's opacity modifiers (bg-accent/5,
+     ring-accent/30, …) work against a CSS-variable color. */
+  --accent-rgb: 122 31 43; /* #7A1F2B Granate — "the only action colour" */
+  --accent-contrast: #ffffff;
+  /* success/warning/danger aren't in the brand doc — derived candidates,
+     contrast-checked with the doc's own script (DECISIONS.md), pending
+     final visual sign-off once built. */
+  --success-rgb: 63 107 58; /* #3F6B3A */
+  --warning-rgb: 138 90 0; /* #8A5A00 */
+  --danger-rgb: 163 58 46; /* #A33A2E */
+  /* Theme-invariant "inverted" chip — tooltips and table sub-headers stay a
+     dark pill with light text regardless of page theme (ported from Tool B). */
+  --surface-strong: #1f1d1b;
+  --on-surface-strong: #f7f5f2;
+  /* Brand doc's 5-step categorical scale (granate -> sage, strictly
+     increasing lightness) — used by the emissions diagram/legend. */
+  --cat-slot-0: #7a1f2b;
+  --cat-slot-1: #944229;
+  --cat-slot-2: #9f5f2e;
+  --cat-slot-3: #b59345;
+  --cat-slot-4: #a7bf6f;
+  /* Scope 1/2/3 pie chart (Home) — evenly spaced across the same
+     categorical scale (slots 0/2/4) for maximum separation; a dedicated
+     set of tokens so Home's chart doesn't silently change if the
+     category-cycling palette above is ever retuned. */
+  --scope-1: #7a1f2b;
+  --scope-2: #9f5f2e;
+  --scope-3: #a7bf6f;
 }
 
-:root.dark {
+:root[data-theme='dark'] {
   color-scheme: dark;
-  --bg: #0f1220;
-  --surface: #171b30;
-  --border: #2a2f45;
-  --ink: #f2f3f7;
-  --slate: #9aa0b4;
-  --accent-rgb: 192 250 0; /* #C0FA00 Lime */
-  --accent-contrast: #0f1220;
+  /* Dark mode is a dark, Granate-tinted red — never a neutral near-black
+     (confirmed this session: no black in either palette). */
+  --bg: #1e1013;
+  --surface: #2b171b;
+  --surface-alt: #3a1f24;
+  --border: #4d2a30;
+  --ink: #f3ecea;
+  --slate: #c3cdb6;
+  --accent-rgb: 212 113 127; /* #D4717F — lightened granate, still granate family */
+  --accent-contrast: #1f1d1b;
+  --success-rgb: 143 199 138; /* #8FC78A */
+  --warning-rgb: 232 182 92; /* #E8B65C */
+  --danger-rgb: 232 132 122; /* #E8847A */
+  --surface-strong: #150a0c;
+  --on-surface-strong: #f7f5f2;
+  --cat-slot-0: #d4717f;
+  --cat-slot-1: #d08a5e;
+  --cat-slot-2: #c9a05a;
+  --cat-slot-3: #b4be72;
+  --cat-slot-4: #cbd6a5;
+  --scope-1: #d4717f;
+  --scope-2: #c9a05a;
+  --scope-3: #cbd6a5;
+}
+
+@theme {
+  --font-sans: 'Source Sans 3', ui-sans-serif, system-ui, sans-serif;
+  --font-serif: 'Source Serif 4', Georgia, serif;
+  --font-data: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+  --radius-card: 7px;
+
+  --color-offwhite: var(--bg);
+  --color-surface: var(--surface);
+  --color-surfaceAlt: var(--surface-alt);
+  --color-surface-strong: var(--surface-strong);
+  --color-on-surface-strong: var(--on-surface-strong);
+  --color-ink: var(--ink);
+  --color-slate: var(--slate);
+  --color-line: var(--border);
+  --color-accent: rgb(var(--accent-rgb));
+  --color-accentContrast: var(--accent-contrast);
+  --color-success: rgb(var(--success-rgb));
+  --color-warning: rgb(var(--warning-rgb));
+  --color-danger: rgb(var(--danger-rgb));
+  --color-scope1: var(--scope-1);
+  --color-scope2: var(--scope-2);
+  --color-scope3: var(--scope-3);
+  /* Fixed one-off, ported as-is from Tool B — never themed. Used only by
+     the run-rate forecast's suppressed-months banner. Pending builder
+     sign-off on whether it stays its own color or folds into `warning`. */
+  --color-serious: #ec835a;
 }
 
 html,
@@ -40,7 +121,7 @@ body {
   margin: 0;
   background-color: var(--bg);
   color: var(--ink);
-  font-family: 'Figtree', ui-sans-serif, system-ui, sans-serif;
+  font-family: 'Source Sans 3', ui-sans-serif, system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
   transition: background-color 0.15s ease, color 0.15s ease;
 }
@@ -51,10 +132,16 @@ body {
       text-sm font-semibold text-accentContrast transition hover:opacity-90
       focus:outline-none focus:ring-2 focus:ring-accent disabled:opacity-50;
   }
-  .btn-accent {
-    @apply inline-flex items-center justify-center rounded-md bg-lime px-4 py-2
-      text-sm font-semibold text-deepblue transition hover:brightness-95
-      focus:outline-none focus:ring-2 focus:ring-accent disabled:opacity-50;
+  /* Granate is "the only action colour" (brand hard rule) — no second
+     filled button color. Bordered/outlined treatment for lower-emphasis
+     actions (CSV/PDF exports, etc.) — Tool A's pre-merge name (.btn-accent)
+     and Tool B's (.btn-secondary) both pointed at this same role; this is
+     now the one name both halves of the merged app use. */
+  .btn-secondary {
+    @apply inline-flex items-center justify-center rounded-md border border-line
+      bg-surface px-4 py-2 text-sm font-semibold text-accent transition
+      hover:bg-accent/5 focus:outline-none focus:ring-2 focus:ring-accent/30
+      disabled:opacity-50;
   }
   .btn-ghost {
     @apply inline-flex items-center justify-center rounded-md border border-line
@@ -72,4 +159,15 @@ body {
   .card {
     @apply rounded-card border border-line bg-surface p-6 shadow-sm;
   }
+  /* Monospace, tabular-figures face for numeric table values (brand doc's
+     "data face" rule) — ported from Tool B, now used by both halves. */
+  .data-face {
+    font-family: var(--font-data);
+    font-variant-numeric: tabular-nums;
+  }
+  .cat-slot-0 { background-color: var(--cat-slot-0); }
+  .cat-slot-1 { background-color: var(--cat-slot-1); }
+  .cat-slot-2 { background-color: var(--cat-slot-2); }
+  .cat-slot-3 { background-color: var(--cat-slot-3); }
+  .cat-slot-4 { background-color: var(--cat-slot-4); }
 }

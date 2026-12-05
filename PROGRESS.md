@@ -1,201 +1,227 @@
-# PROGRESS — PurePastures GHG Activity Data Entry Tool (MVP)
+# PROGRESS — Company's Carbon Footprint
 
 > Claude Code: read this file at the start of every session, before touching
 > anything. Update it at every save point. Replace content — do not append.
 > History lives in git.
 
-**Session:** 5 — v7.0 build complete
-**Last updated:** 2026-08-05 — by Claude Code, session 5
-**Live URL:** https://calm-croquembouche-76181c.netlify.app/ — confirmed live and current: this site's `commit_ref` matches this session's merge commit (`313bb09f...`), it auto-deployed within seconds of the merge, and its env vars were already correctly pointed at the `purepastures` Supabase project (set 2026-07-16, untouched this session). See Known issues for a mid-session mix-up with an unrelated site of a similar name.
+**Session:** 7 — Home page visual upgrade (donut, value chain diagram, facilities overview, action center — D-26), on top of session 6's merge + sidebar redesign
+**Last updated:** 2026-12-04 — by Claude Code, session 7
+**Live URL:** https://calm-croquembouche-76181c.netlify.app/ — not yet redeployed with this branch's work; still serving the pre-merge v7.0 build as of this save point. See Remaining work.
 
 ## Current state
 
-Tool matches product-spec.md v7.0. Navigation is down to two top-level tabs
-— **Emissions Dashboard** (first) and **Activity Data Entry** (second) —
-replacing v6.0's four-tab layout. Facility Reporting Period ("Facility
-Data" in the UI; table/columns unchanged) is no longer a page or step: it's
-`FacilityModal.jsx`, opened via a button in Activity Data Entry or
-automatically by D-13's blocking validation (still a hard block, only the
-redirect target changed — modal, not a page). Both v6.0 Records tabs are
-gone; past entries live in collapsed-by-default `Collapsible.jsx` sections
-— one at the bottom of Activity Data Entry, one inside the Facility Data
-modal.
+This tool is the merged home for what were two separate tools/repos —
+**Activity Data Entry** (this repo, "Tool A") and **Emissions Dashboard**
+("Tool B", `carbon_dashboard_toolb_dev`), merged per `DECISIONS.md` **D-22**
+— now renamed **"Company's Carbon Footprint"** in user-facing text (repo
+name, Supabase project, Netlify URL, `package.json` unchanged) and
+rebuilt around a sidebar information architecture instead of the merge's
+original two top tabs (**D-25**). No schema or RLS changed this session.
 
-New components this session: `EmissionsDashboard.jsx` (existence check
-against already-fetched `entries` — no data → local empty state with a
-tab-switch button; data exists → `window.location.href` to the live Tool B
-URL, `https://ghgdashboarddev.netlify.app/`, never rendering its content
-locally, per D-12), `ActivityDataEntry.jsx` (assembles intro copy, the
-Facility Data button row, bulk import, Data Review, manual entry, and the
-tucked past-entries section in the spec's exact order), `FacilityModal.jsx`,
-`Collapsible.jsx`, `ThemeToggle.jsx`.
+**Merge, Phases 1–4** (first half of this session — unchanged since last
+save point): stack upgrade (React 19/Vite 8/Tailwind v4), Granate/Sage
+brand replacement, porting Tool B's calculation engine/dashboard
+components into this repo, docs reconciliation. See git history for the
+phase-by-phase detail (each was its own commit on
+`claude/tool-build-njvj7x`).
 
-Theming: `src/lib/theme.js` persists light/dark to `localStorage` (falls
-back to OS preference) and toggles a `dark` class on `<html>`. Every brand
-token (`offwhite`/`surface`/`ink`/`slate`/`line`/`accent`) is a Tailwind
-color reading a CSS custom property (`src/index.css`), so the same class
-names swap per theme — including the accent **role** swap (Deep Blue
-`#141A32` in light, Lime `#C0FA00` in dark) — without `dark:` duplication
-everywhere. `--accent` is stored as an RGB triplet (`--accent-rgb`) rather
-than a hex string specifically so Tailwind's opacity modifiers
-(`bg-accent/5`, `ring-accent/30`) resolve — a plain hex-in-a-variable broke
-`@apply` in `index.css` (`tailwind.config.js` uses
-`rgb(var(--accent-rgb) / <alpha-value>)`).
+**Redesign (D-25)** — four-destination sidebar nav replaces the two top
+tabs entirely:
 
-Manual entry form (`EntryForm.jsx`) already had Evidence link, Reviewer,
-the locked unit indicator, and the GDPR checkbox from session 4 — v7.0 only
-changed its blocked-submit path to open the modal (`onBlocked`) instead of
-scrolling to a since-removed Step 1 section.
+- **Home** (`src/components/Home.jsx`, new) — default landing page. An
+  app-wide completion tracker ("X of 5 complete": Reporting Unit on file
+  for the current year, Scope 1/2/3 activity data entered, Results
+  calculated), each item linking to the section that resolves it; a Scope
+  1/2/3 pie chart (`ScopePieChart.jsx`, new — pure CSS conic-gradient, a
+  different chart type from Results' stacked bar by design) summing
+  `result_tco2e` per scope via the existing `fetchDashboardData()`;
+  missing-activity-data callouts per scope; four KPI tiles (total tCO2e,
+  activity data entries, facilities on file this year, pending
+  validation).
+- **Reporting Unit** (`src/components/ReportingUnit.jsx`, new) — Facility
+  Data promoted from a modal to its own full page. Reuses `FacilityForm`/
+  `FacilityTable`/`Collapsible` unchanged. `FacilityModal.jsx` deleted. A
+  blocked Activity Data submit now navigates here (`App.jsx`'s
+  `activeSection` → `'facility'`, carrying the same prefill/blocked state
+  the modal used to take) instead of opening a dialog.
+- **Activity Data Entry** — structurally the same (`CsvImport`,
+  `DataReview`, `EntryForm`, tucked `EntryTable`), plus: a KPI tile row
+  (total entries, entries this month, needs-review count, last entry
+  logged — reuses the same `StatTile` component as Home); the old
+  Facility-Data button-row card dropped in favor of one small inline link
+  in the intro paragraph; `EntryForm.jsx` gained its own **per-form**
+  progress indicator (5 sections — facility/period, emission source,
+  activity value & quality, supporting info, consent — each with a
+  one-line "why this matters" note and a ✓/missing marker, "X of 5
+  sections ready"). This is in addition to Home's app-wide tracker, not
+  instead of it (confirmed explicitly — see DECISIONS.md D-25). Still a
+  single-page form.
+- **Results** (renamed from "Emissions Dashboard") — `Dashboard.jsx` and
+  `EmissionsDashboard.jsx`'s existence-check wrapper are unchanged
+  internally; only UI copy and the sidebar label changed. Still one
+  combined section (scope diagram + inventory table + click-to-pin audit
+  trail) — not split into separate "Inventory Results" and "Audit Trail"
+  destinations.
 
-CSV import (`importRows.js`): `MAPPABLE_FIELDS` re-synced to CLAUDE.md's
-exact 7 target keys (facility, source, purchase_date, activity value, data
-quality, evidence link, reviewer — notes still folds in automatically) by
-**removing** the old `activity_data_unit_raw` mappable field, not just
-relabeling it — unit is now always derived from the resolved
-`emission_source` for CSV rows too, matching the manual-entry lock exactly.
-`lookups.js` gained `resolveSourceFromFuelAndEquipment()`: a keyword
-heuristic (fuel word + mobile-equipment word) used as an automatic fallback
-when no single column maps cleanly to Emission source but the CSV has
-separate fuel-type and equipment/vehicle-description columns (auto-detected
-by header regex) — satisfies the Value Mapping combine business rule
-without adding a third mappable target field. `DataReview.jsx`'s no-match
-message now names the facility/year and points at "the Facility Data
-button in Activity Data Entry," and gained an "Add Facility Data" action
-that opens the modal directly from a flagged row.
+**Dark mode (D-25):** replaced the near-black palette from Phase 2/D-24
+with a maroon-tinted one — `--bg: #1E1013`, `--surface: #2B171B`,
+`--surface-alt: #3A1F24`, `--border: #4D2A30`, `--surface-strong:
+#150A0C`. `ink`/`slate`/`accent`/`success`/`warning`/`danger` values
+unchanged, re-verified against the new bg with the brand doc's own
+contrast script (all comfortably ≥7:1). Light mode untouched. New
+`--scope-1/2/3` tokens added for Home's pie chart (slots 0/2/4 of the
+existing categorical scale — kept separate from `.cat-slot-0..4` so
+retuning categories later can't silently change the pie chart).
 
-`lib/csv.js` gained `templateCsv()` — static header row (exact match:
-`facility,purchase_date,emission_source,activity_data_value,data_quality_rating,notes,evidence_link,reviewer`)
-plus one example row, wired to a "Download template (.csv)" link in the
-bulk import card.
+**Shared new components:** `Sidebar.jsx` (responsive lateral nav, 4
+destinations), `StatTile.jsx` (icon + number + label KPI card, used by
+both Home and Activity Data Entry), `icons.jsx` (small inline line-art
+SVGs — building, document, leaf, check, warning, clock, chart).
 
-**Verification this session:** the sandbox again blocked outbound HTTPS to
-`*.supabase.co` (org egress policy, confirmed via the agent-proxy status
-endpoint — same limitation as session 4). No schema or RLS changed this
-session, so no live DB round-trip was needed to confirm persistence
-mechanics (session 4 already verified insert/select/RLS directly).
-Everything that *did* change was verified two ways: (1) unit tests of the
-new pure logic — `resolveSourceFromFuelAndEquipment` keyword matching,
-`buildEntryFromCsvRow`/`findEntryIssues` with the unit field removed,
-`templateCsv()`'s exact header — all passing; (2) a full headless-browser
-pass (`npm run build` clean, `npm run dev`) driving: two-tab nav, theme
-toggle (confirmed `dark` class + token swap in both screenshots), a blocked
-manual submit opening the modal with the exact spec banner text ("No
-facility data on file for North Dairy Plant in 2026. Add it below to
-continue."), manual modal open (banner correctly absent), both tucked
-sections expanding, and the template CSV downloading with the exact header
-row. The Dashboard's blocked Supabase fetch does eventually resolve in this
-sandbox (~30s, after the browser's own connection retries exhaust) into
-the correct state — loadError banner + empty state — confirming the error
-path renders correctly; the delay itself is a sandbox artifact, not app
-latency.
+`App.jsx` rewritten: `activeTab` (`'dashboard'|'entry'`) → `activeSection`
+(`'home'|'facility'|'entry'|'results'`); the `facilityModal` open/close
+state replaced with a simpler `facilityPrefill` ({blocked, prefill}) since
+Reporting Unit is always-present now, not a dismissable overlay; header
+keeps just the brand mark/wordmark + theme toggle, sidebar takes the nav.
+`onOpenFacilityModal` renamed to `onGoToReportingUnit` across
+`ActivityDataEntry.jsx`/`DataReview.jsx`/`App.jsx` for accuracy now that
+there's no modal.
+
+**Verification (session 6):** `npm run build` clean after the redesign.
+Full Playwright pass (route interception standing in for the sandbox's
+blocked Supabase network, canned `activity_data`/`facility_reporting_period`/
+`ef_table`/`emissions_results` rows): all four sidebar destinations
+render correctly; Home's completion tracker, KPI tiles and pie chart
+reflect the mocked data correctly in both themes; the blocked-submit flow
+was driven end-to-end (filled the manual form for a facility/year with no
+Reporting Unit record, submitted, confirmed it navigated to Reporting
+Unit with the correct pre-fill and warning banner); Activity Data Entry's
+new KPI row and per-form progress indicator (5/5 ready after filling the
+form) confirmed; Results page confirmed unchanged behavior in both
+themes; no console/page errors in any pass. Screenshots not committed
+(verification artifacts only).
+
+**Session 7 — Home page visual upgrade (D-26).** The builder asked, in a
+later session on the same unmerged branch, for Home to be "more visual":
+a donut (not a plain pie) the user can click into, a diagram showing
+upstream/operations/downstream with scope labels, an org-boundary view of
+the facilities, and an action center with reduction/mitigation measures.
+Clarified via `AskUserQuestion` before building (all "Recommended"
+options confirmed): Home gets all of this (Results stays the detail
+page, unchanged); build both a generic value-chain diagram AND a
+real-facilities diagram; action-center measures come from a static
+curated list, not a tracked-targets system; the facilities overview is
+org-chart-style cards, not a map.
+
+New components, all on Home only: `DonutChart.jsx` (replaces
+`ScopePieChart.jsx` — real SVG ring slices, center running total, each
+slice/legend row clickable, navigates to Results), `ValueChainDiagram.jsx`
+(Upstream → Your Operations → Downstream, each clickable; bucketing logic
+in new `src/lib/valueChainStages.js`), `FacilitiesOverview.jsx` (org-chart
+style: one trunk node for "PurePastures Dairy Cooperative," one card per
+facility with its own Scope 1/2/3 mini-bar, clickable), `ActionCenter.jsx`
+(top-3 emitting categories with 1-2 reduction measures each, from new
+static dictionary `src/lib/reductionMeasures.js`). Home also gained a
+top-of-page "immediate call to action" banner (next incomplete checklist
+item, or a "go to Results" prompt once complete) and a "Most of your
+emissions (X%) come from Scope Y" callout next to the donut.
+
+**Known simplification, called out in code comments:** the value-chain
+stage split (upstream/operations/downstream) isn't a real schema field —
+today's data model only classifies by Scope 1/2/3. `valueChainStages.js`
+buckets by `category` string (Purchased Goods & Services/Feed Production/
+Land Use Change → Upstream; Packaging/Waste → Downstream; everything else
+→ Operations) as a presentation-only simplification, flagged as such, not
+presented as a GHG Protocol-certified split.
+
+Click-through on the donut/value-chain/facilities cards currently just
+navigates to Results (`onNavigate('results')`) — it does not yet deep-link
+into Results' own Scope/Facility filters (that would need lifting
+`Dashboard.jsx`'s filter state up to `App.jsx`, a bigger wiring change
+not yet requested).
+
+**Verification (session 7):** `npm run build` clean. Playwright pass with
+a richer mocked dataset (3 facilities with activity across Scope 1/2/3,
+including Purchased Goods and Waste rows to populate the Upstream/
+Downstream buckets) — confirmed in both themes: CTA banner, completion
+tracker, KPI tiles, donut (with correct click targets and the biggest-
+scope callout), value-chain diagram totals/percentages, organizational-
+boundary cards (including a facility with no Reporting Unit entry,
+correctly showing "No Reporting Unit yet" and an empty bar), and the
+action center's top-3-category ranking and measures. No console/page
+errors. Screenshots sent to the builder for approval before this save
+point; approved.
 
 ## Last session
 
-Session 5: rebuilt navigation to two tabs; replaced the Facility Reporting
-Period page and both v6.0 Records tabs with a Facility Data modal and two
-tucked Collapsible sections; wired D-13's hard block to open the modal
-pre-filled instead of redirecting; added the Emissions Dashboard
-existence-check/redirect; added the CSV template download; re-synced
-Column Mapping's target fields (removed the unit field) and added the
-fuel+equipment combine heuristic for Value Mapping; updated Data Review's
-no-match message to reference the modal; added the light/dark theme
-toggle wired to C-MORE's token pair. Mid-session, chased a red herring on
-an unrelated Netlify site with a similar name before the builder pointed
-to the real one — see Known issues; the actual live site needed no env
-var fix and auto-deployed correctly on merge.
+Session 7 (this save point): built Home's visual upgrade per the
+builder's request (donut, value-chain diagram, facilities overview,
+action center — see Current state for detail). Scoped down via
+`AskUserQuestion` before building, consistent with how session 6's
+redesign was scoped. Sent screenshots for approval before committing,
+per the builder's own request to review a mock-up first; approved, then
+committed. Not yet merged to `main` or redeployed — carries forward
+session 6's same not-yet-deployed state.
+
+Session 6 (prior save point, same branch): after the four-phase merge
+(see git history), the builder asked for a broader redesign — product
+rename, sidebar IA replacing the two top tabs, Facility Data promoted to
+a full page, a new Home page (completion tracker + Scope 1/2/3 pie chart +
+KPIs), dual progress indicators (app-wide on Home, per-form on Activity
+Data Entry), and a maroon (not near-black) dark mode. Clarified via two
+rounds of `AskUserQuestion` (confirmed: new name "Company's Carbon
+Footprint"; Facility Data → full page with navigate-on-block; Results as
+one combined section, not two; both progress indicators, not either/or;
+"Reporting Unit" without "Information"). Implemented, verified, logged as
+DECISIONS.md D-25.
 
 ## Remaining work
 
-- [ ] Do one live browser pass end-to-end against https://calm-croquembouche-76181c.netlify.app/ to confirm it visually matches the local verification pass
-- [ ] Walk spec Section 13 acceptance criteria 25–38 (this iteration's new/changed items) against the live deploy — verified locally this session, not yet against production
-- [ ] Optional: run a Supabase QA/advisor pass now that Tool B's tables have appeared in the shared project, to confirm this tool's RLS/policies are still exactly as documented (no accidental interaction)
-- [ ] Optional cleanup: an unrelated Netlify site (`purepastures-ghg`, see Known issues) had its env vars edited this session by mistake before the real site was identified — harmless (that site isn't part of this build and wasn't otherwise touched), but worth a look if it's actually in use for something else
+- [ ] Merge `claude/tool-build-njvj7x` to `main` and confirm auto-deploy to https://calm-croquembouche-76181c.netlify.app/ (or wherever the builder wants it to live — confirm this hasn't changed)
+- [ ] Live acceptance pass against real Supabase data once deployed — all verification this session (merge + redesign) used mocked network responses (sandbox blocks `*.supabase.co`), not a live round-trip
+- [ ] Decide `--color-serious` (`#ec835a`, the forecast panel's suppressed-months banner) — kept as-is from Tool B pending builder sign-off
+- [ ] Confirm the derived `success`/`warning`/`danger` token values (DECISIONS.md D-24) visually, now that they're live in the merged + redesigned UI — contrast-checked but not yet explicitly approved by the builder
+- [ ] Decide the fate of Tool B's now-redundant standalone repo (`carbon_dashboard_toolb_dev`) and its own Netlify site — deferred until the merge is confirmed working
+- [ ] Bundle-size warning from `npm run build` (one chunk >500kB, driven by jsPDF/html2canvas) — not addressed, flagged for a future pass (code-splitting the PDF export path)
+- [ ] Carried from session 5: walk spec Section 13 acceptance criteria 25–38 against the live deploy once it's redeployed
+- [ ] CLAUDE.md's Business Rules section was rewritten for the new sidebar IA in session 6 — docs/product-spec.md (v7.0, Activity Data Entry half) was NOT updated to match, since it's the original Tool A spec and this IA change came from direct builder request, not a spec revision; flag this gap if a future session needs the full spec to reflect the current nav. CLAUDE.md's Home bullet list also doesn't yet mention session 7's donut/value-chain/facilities/action-center additions — update it alongside the next redeploy-adjacent save point.
+- [ ] Donut/value-chain/facilities click-through only navigates to Results — doesn't yet deep-link into Results' own Scope/Facility filters. Flagged in session 7 as a possible follow-up, not yet requested.
+- [ ] Action Center's reduction measures are a static dictionary (`src/lib/reductionMeasures.js`) the builder has not yet reviewed line-by-line for accuracy/appropriateness to a dairy cooperative's actual operations — worth a content pass before this is shown to end users.
 
 ## Build decisions
 
-- CSS custom properties for every brand token, not `dark:` variant
-  duplication — one set of class names (`bg-accent`, `text-ink`, …) swaps
-  automatically off the `dark` class on `<html>`. `--accent` specifically
-  stored as an RGB triplet so Tailwind's `/<alpha-value>` opacity modifiers
-  work against it (a plain hex CSS variable fails inside `@apply`).
-- `activity_data_unit_raw` removed from CSV `MAPPABLE_FIELDS` entirely
-  (not relabeled) — unit is always derived from the resolved
-  `emission_source`, for CSV rows exactly like manual entry; the old
-  unit-mismatch flagging path in `findEntryIssues`/`unitMatchesSource` was
-  deleted as dead code rather than left unreachable.
-- Fuel-type + equipment/vehicle-description combine implemented as an
-  automatic fallback (header-name regex detection: `/fuel/i`,
-  `/(equipment|vehicle)/i`), not a third mappable Column Mapping field —
-  keeps the target field list at CLAUDE.md's exact 8 items while still
-  satisfying the combine business rule.
-- Emissions Dashboard's existence check reads already-fetched client state
-  (`entries.length`) rather than issuing a fresh query per tab view —
-  matches spec Section 15's open-question assumption ("on load only, not
-  live").
-- Tab content unmounts on switch (plain conditional render, no
-  tab-persistence layer) — not a stated requirement; kept simple over
-  preserving in-progress CSV-wizard/form state across a tab switch.
+- Merge home is this repo (`dairy-carbon-tool_dev`), not Tool B's — confirmed by the builder (see D-22/D-23 for the merge-specific reasoning).
+- Product renamed to "Company's Carbon Footprint" in user-facing text and CLAUDE.md's Identity/H1 only — repo name, Supabase project, Netlify URL, `package.json` `name`, and historical PROGRESS.md/DECISIONS.md log text all left untouched. "PurePastures Dairy Cooperative" stays as the client name in descriptive copy (Results' "About this dashboard," tooltips.js) — only the tool's own product name changed.
+- Sidebar nav (persistent, 4 destinations) replaces the two top tabs entirely — confirmed by the builder, inspired by their LCA-Studio build.
+- Facility Data is a full page now, not a modal — a blocked submit navigates instead of opening a dialog. Confirmed explicitly (not assumed) via `AskUserQuestion`.
+- "Reporting Unit" (not "Reporting Unit Information") — builder's direct correction mid-session.
+- Results stays one sidebar section covering both the inventory/diagram and the audit trail — confirmed explicitly, not split into two.
+- Both an app-wide (Home) and a per-form (Activity Data Entry) progress indicator exist — the builder's first approval message was actually a correction, not pure sign-off: "also include this in the Per form too." Logged so a future session doesn't collapse these back into one.
+- Dark mode is maroon-tinted (`#1E1013` family), not near-black — explicit, repeated builder instruction ("don't use black... use like a dark red"). Light mode untouched; `ink`/`slate`/`accent`/status tokens unchanged and re-verified for contrast against the new bg.
+- Scope 1/2/3 pie-chart colors (`--scope-1/2/3`) are their own tokens, not reused from `.cat-slot-0..4` directly — deliberate, so future category-palette retuning can't silently change Home's chart.
+- `onOpenFacilityModal` renamed to `onGoToReportingUnit` throughout — the modal concept no longer exists, so the old name would have been misleading.
+- `StatTile`/`icons.jsx` are shared, not duplicated per page — Home and Activity Data Entry both use the same KPI tile component and icon set.
+- Session 7: Home's visual upgrade (donut, value-chain diagram, facilities overview, action center) scoped via `AskUserQuestion` before building — all "Recommended" options confirmed by the builder (Home gets everything, not Results; build both diagrams; static reduction-measures list, not tracked targets; org-chart cards, not a map). See DECISIONS.md D-26.
+- `ScopePieChart.jsx` replaced outright by `DonutChart.jsx` (SVG ring slices, not a CSS conic-gradient) rather than kept alongside it — the builder's "donut as a minimum" made the plain pie obsolete, not an addition.
+- Value-chain upstream/downstream bucketing (`src/lib/valueChainStages.js`) is a new, explicitly-flagged simplification on top of the existing Scope 1/2/3 data model, not a new schema field — categories not explicitly listed default to "Operations" as the safest bucket.
+- Reduction measures are static and curated (`src/lib/reductionMeasures.js`), not tied to any tracked target/progress schema — confirmed explicitly as the simpler of two options offered.
 
 ## Known issues
 
-- **Corrected mid-session — read this before trusting any earlier note about
-  a "misconfigured live site":** there are (at least) two Netlify sites in
-  the org with similar auto-generated-looking names — `purepastures-ghg`
-  (site id `7aebb2b1-88cb-4f04-9140-844c5e048381`,
-  `http://purepastures-ghg.netlify.app`) and the actual live site,
-  `calm-croquembouche-76181c` (site id
-  `3161c912-f2be-489d-ae03-0a182579f5ad`,
-  `https://calm-croquembouche-76181c.netlify.app/`, the URL in this file's
-  status header). Claude Code initially found `purepastures-ghg`'s env vars
-  pointed at a different, older Supabase project with a legacy dimensional
-  schema (no `activity_data`/`facility_reporting_period` tables) and,
-  believing that was the live site, both fixed its env vars and merged this
-  session's branch to `main` to trigger a rebuild. The builder then
-  clarified the real live URL is `calm-croquembouche-76181c` — **whose env
-  vars were already correct all along** (set 2026-07-16, pointing at the
-  right `purepastures` project) and which auto-deployed correctly on the
-  merge regardless. Net effect: the merge was legitimate and wanted
-  (v7.0 is now live), but the env var "fix" on `purepastures-ghg` was
-  applied to a site outside this build's scope. That site was left with
-  the corrected (now-accurate) env vars rather than reverted, since they
-  point at the real schema and reverting to the wrong project would only
-  reintroduce the original problem on that site. If `purepastures-ghg` is
-  actually used for something unrelated, its env vars may need a second
-  look — flagged above under Remaining work.
-- The `purepastures` project (the correct one, and the one
-  `calm-croquembouche-76181c` actually uses) now also contains three
-  tables outside this tool's schema — `ef_table`, `expected_matches`,
-  `emissions_results` (1 row) — almost certainly Tool B's own tables
-  landing in the shared project for the first time. Per CLAUDE.md Hard
-  Rules, left completely untouched; noted here for visibility only.
-- This session's sandbox again blocked outbound HTTPS to `*.supabase.co`
-  and `*.netlify.app` (org egress policy, confirmed via the agent-proxy
-  status endpoint — not a code defect, same limitation noted in session
-  4). See Current state's Verification note for how this session's code
-  changes were verified instead; the live deploy's `commit_ref` and
-  `deploy_source`/timestamp were confirmed via the Netlify API rather than
-  an actual page load.
-- Two Supabase projects outside this tool's canonical schema remain in the
-  org (carried from session 4): `purepastures-ghg` (id
-  `uioxedvoaqtijtrvzxzl`) and `acarras-1403's Project` (id
-  `pcjsoczuzfbniwqxgfji`, INACTIVE). Cleanup remains a builder decision.
+- Not yet deployed — `main` and the live site still reflect the pre-merge, pre-redesign v7.0 build. This save point is on `claude/tool-build-njvj7x` only.
+- The `success`/`warning`/`danger` palette is a confident proposal, not a builder-confirmed addition to the brand system (carried from D-24, unaffected by this session's redesign).
+- Carried from session 5, still true: this session's sandbox again blocked outbound HTTPS to `*.supabase.co`/`*.netlify.app` (org egress policy) — all verification used mocked network responses instead of a live round-trip.
+- Carried from session 5: two Supabase projects outside this tool's canonical schema remain in the org (`purepastures-ghg`, id `uioxedvoaqtijtrvzxzl`; `acarras-1403's Project`, id `pcjsoczuzfbniwqxgfji`, INACTIVE). Cleanup remains a builder decision.
+- Home's "Scope N activity data entered" checklist items read Scope off `src/data/lookups.js`'s own category→scope hierarchy (Tool A's entry-time classification), while Results' scope totals read `scope` off the matched `ef_table` row (Tool B's classification, via `emissions_results`). These are two different scope-assignment paths that happen to agree for the current fixed `SOURCES`/`ef_table` data, but aren't structurally guaranteed to — a future session changing either lookup table should double check they still line up.
+- The value-chain diagram's upstream/operations/downstream split is a presentation-only simplification (session 7) — it is not a GHG Protocol Category 1-15 breakdown, and categories outside the small hardcoded upstream/downstream lists default to "Operations." If the builder wants a rigorous value-chain categorization later, that likely needs a real category→stage field, not this frontend bucketing.
 
 ## Notes for next session
 
-**Reprioritized after this file was last written at session 5's save
-point:** Andrea has decided, deliberately, to merge this tool with the
-Emissions Dashboard tool (Tool B) into one combined tool — see
-`DECISIONS.md` D-22, which reverses D-12's earlier rejection of exactly
-this. A handoff package (this tool's source as a zip + a `HANDOFF.md`
-summarizing the shared schema, business rules, and brand theming a merge
-needs to preserve) was sent directly to Andrea, not committed to this
-repo. If a future session here picks this up: read D-22 and D-12 first,
-and expect the Emissions Dashboard tab's thin redirect (built this
-session specifically to avoid re-opening D-12 — see D-21) to be exactly
-the piece a real merge replaces.
-
-Still open from session 5, if not already done elsewhere: v7.0 is live at
-https://calm-croquembouche-76181c.netlify.app/ — do the live
-acceptance-criteria pass for items 25–38 against that URL, and note the
-correct live URL in CLAUDE.md if it isn't recorded there yet (this file's
-status header is the only place it was written down session 5).
+Merge `claude/tool-build-njvj7x` to `main` once the builder confirms, and
+redeploy. Then do a live pass: confirm Home's completion tracker, donut,
+value-chain diagram, facilities overview, and action center all render
+correctly against real data (not mocked), confirm the Reporting Unit
+blocked-submit flow end-to-end live, confirm the derived status-color
+palette reads correctly in practice, have the builder review the Action
+Center's reduction-measure content for accuracy, and revisit the
+deferred Tool B repo/site-retirement decision.

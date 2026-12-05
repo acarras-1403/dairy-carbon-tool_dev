@@ -11,7 +11,7 @@ const COLUMNS = [
 ]
 
 // Reflects every persisted Facility Data record (spec v7.0 — tucked inside
-// the Facility Data modal's "Past facility data entries" Collapsible); no
+// the Reporting Unit page's "Past facility data entries" Collapsible); no
 // edit/delete anywhere here, matching the RLS policies (insert-only, no
 // update/delete grant).
 export default function FacilityTable({ entries }) {
@@ -22,7 +22,7 @@ export default function FacilityTable({ entries }) {
   return (
     <div className="space-y-4">
       <div className="flex justify-end">
-        <button className="btn-accent" disabled={!entries.length} onClick={handleDownload}>
+        <button className="btn-secondary" disabled={!entries.length} onClick={handleDownload}>
           Download Facility Data CSV
         </button>
       </div>

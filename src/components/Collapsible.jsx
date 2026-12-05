@@ -2,8 +2,8 @@ import { useState } from 'react'
 
 // Collapsed-by-default disclosure (spec v7.0 Section 8) — replaces v6.0's
 // separate Records tabs. Used for "Past activity data entries" at the
-// bottom of Activity Data Entry and "Past facility data entries" inside the
-// Facility Data modal. Purely presentational: children render only what the
+// bottom of Activity Data Entry and "Past facility data entries" on the
+// Reporting Unit page. Purely presentational: children render only what the
 // caller passes, this just owns the expand/collapse state.
 export default function Collapsible({ title, count, children }) {
   const [open, setOpen] = useState(false)
@@ -16,7 +16,7 @@ export default function Collapsible({ title, count, children }) {
         className="flex w-full items-center justify-between text-left"
         aria-expanded={open}
       >
-        <h2 className="text-lg font-semibold text-accent">
+        <h2 className="font-serif text-lg font-semibold text-accent">
           {title}
           {typeof count === 'number' ? ` (${count})` : ''}
         </h2>

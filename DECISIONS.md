@@ -369,3 +369,99 @@ No entries exist in this file for D-16, D-17, D-18, or D-19. `C-MORE-brand-style
 - **Scope creep check:** in scope — explicitly requested and confirmed deliberate, not drift
 - **Spec version bump:** no — see Spec section affected above
 - **Tags:** #g-3 #tool-b #stack-pattern #d12-reversal #merge
+
+---
+
+## D-23: Upgrade stack to React 19 / Vite 8 / Tailwind v4 to execute the D-22 merge
+
+- **Date:** 2026-11-20
+- **Goal:** G-3
+- **Spec section affected:** none — build-tooling decision, not a product-facing spec change
+- **Status:** adopted
+- **Trigger:** Executing D-22's merge requires one codebase. Tool A (this repo) was on React 18 / Vite 5 / Tailwind v3 (JS config); Tool B was already on React 19 / Vite 8 / Tailwind v4 (CSS-first `@theme` config, no `tailwind.config.js`) — two different Tailwind generations can't coexist in one build.
+- **Options considered:**
+  1. Upgrade Tool A's stack to match Tool B's (newer).
+  2. Downgrade/backport Tool B's components to Tool A's older stack.
+  3. Keep both stacks running side by side somehow (e.g. an iframe or micro-frontend boundary).
+- **Chosen:** Option 1
+- **Reasoning:** Tool A's component surface was small and had zero inline hex/arbitrary-value classes anywhere (confirmed by a full-repo exploration pass) — a clean, low-risk mechanical migration. Tool B's components are the heavier, more complex half (calculation engine, matching, forecast, PDF/CSV export, several chart/table components) and already written against React 19/Tailwind v4 idioms; porting those down to older APIs was judged higher-risk and more work than porting Tool A's few, simple components up. Option 3 would preserve D-12's separation in substance while nominally satisfying D-22's reversal, which isn't what was asked for.
+- **Limitation / what this doesn't solve:** This is a pure build-tooling migration — it does not by itself port any of Tool B's functionality in (see D-22, Phase 3 in PROGRESS.md for that). The migration was done in its own save point specifically so it could be verified as zero visual/behavioral change before the rebrand (D-24) and the actual component port landed on top of it.
+- **Scope creep check:** in scope — a necessary precondition of the explicitly-requested D-22 merge, not an unrelated upgrade
+- **Spec version bump:** no
+- **Tags:** #g-3 #merge #stack-upgrade #tailwind-v4 #react-19
+
+---
+
+## D-24: Replace the placeholder "C-MORE" brand with the Granate/Sage personal brand system
+
+- **Date:** 2026-11-20
+- **Goal:** G-3
+- **Spec section affected:** none — this tool never had an official brand spec section; "C-MORE" was always a stand-in (see the original `.claude/skills/c-more/SKILL.md`, which said so explicitly)
+- **Status:** adopted
+- **Trigger:** Andrea uploaded `brand-system.md` — a real, accessibility-checked personal brand (Granate `#7A1F2B` / Sage `#8A9A7B`, Source Serif 4 + Source Sans 3, full light/dark token pairs, a categorical color scale, and a contrast-check script), already proven in the `LCA-Studio` build — and asked for a brand redesign alongside the D-22 merge.
+- **Options considered:**
+  1. Keep C-MORE, do the merge without touching branding.
+  2. Replace C-MORE with the uploaded Granate/Sage system across both halves of the merged tool.
+- **Chosen:** Option 2
+- **Reasoning:** C-MORE was never an approved brand to begin with — it was explicitly documented as a placeholder stand-in from the tool's very first build session. Andrea provided a real, already-proven brand and asked for it. There was no reason to preserve a placeholder once a real system existed.
+- **Gaps in the source file, resolved this session (confirmed by Andrea, not assumed):**
+  - `success`/`warning`/`danger` status tokens don't exist in the brand doc (needed for the Emissions Dashboard's confidence swatches and validation pills, ported in D-22/Phase 3) — Claude Code derived candidates, contrast-checked with the brand doc's own luminance script: success light `#3F6B3A` (5.72:1 on page bg) / dark `#8FC78A` (9.30:1); warning light `#8A5A00` (5.45:1) / dark `#E8B65C` (9.80:1); danger light `#A33A2E` (6.03:1) / dark `#E8847A` (6.96:1). **Explicitly flagged as a proposal, not yet visually confirmed by Andrea** — treat as provisional (see PROGRESS.md Remaining work).
+  - The brand doc splits secondary text into `text-muted` (sage-dark) and `text-meta` (warm-grey); both tools only ever had one secondary-text tier. Andrea confirmed: collapse to one (`slate`, mapped to the sage-dark value).
+  - The brand doc specifies one 7px radius everywhere; this tool's cards were 14px. Andrea confirmed: adopt 7px, a deliberate visible change.
+  - The brand is explicit that Granate is "the only action colour" — no second filled-button color exists in it, unlike the old brand's lime-filled secondary button. Resolved by making the second button role (`.btn-secondary`, formerly also `.btn-accent`) a bordered/outlined treatment instead of a second fill color.
+- **Limitation / what this doesn't solve:** The derived status-color palette is Claude Code's proposal, not an approved addition to Andrea's brand system the way the rest of this file is — a future session should get explicit sign-off and update this entry (or log a new one) once that happens. Dark mode's mechanism also changed as part of this (a `data-theme="dark"` attribute instead of a `.dark` class, per the brand doc's own convention) — logged here rather than as a separate decision since it's inseparable from adopting the brand doc's conventions wholesale.
+- **Scope creep check:** in scope — explicitly requested
+- **Spec version bump:** no
+- **Tags:** #g-3 #brand #rebrand #granate-sage #c-more-retired #accessibility
+
+---
+
+## D-25: Rename product to "Company's Carbon Footprint"; replace two top tabs with a sidebar IA (Home, Reporting Unit, Activity Data Entry, Results); maroon dark mode; dual progress indicators
+
+- **Date:** 2026-11-21
+- **Goal:** G-3
+- **Spec section affected:** none directly — this is a UI/IA redesign on top of the merged (D-22) tool, not a change to the underlying business rules in docs/product-spec.md
+- **Status:** adopted
+- **Trigger:** After the D-22 merge landed, Andrea asked for a broader redesign inspired by her LCA-Studio build: a renamed product, a homepage with at-a-glance GHG-inventory progress (Scope 1/2/3 pie chart, missing-data callouts), a lateral sidebar nav replacing the two top tabs, Facility Data promoted to its own full page, more KPI visuals on Activity Data Entry, and a maroon (not near-black) dark mode.
+- **Confirmed with Andrea this session (not assumed):**
+  - New product name **"Company's Carbon Footprint"**, replacing "PurePastures GHG Tool"/"PurePastures GHG" in user-facing text and this file's Identity section only — the repo name, Supabase project, Netlify URL, and `package.json`'s internal `name` are untouched; "PurePastures Dairy Cooperative" stays as the client name throughout descriptive text (e.g. Results' "About this dashboard" copy, tooltips.js) — only the tool's own product name changed.
+  - Facility Data becomes a full sidebar page ("Reporting Unit"), not "Reporting Unit Information" (Andrea's correction) — a blocked Activity Data submit now navigates there instead of opening a modal (`FacilityModal.jsx` deleted; `ReportingUnit.jsx` reuses `FacilityForm.jsx`/`FacilityTable.jsx`/`Collapsible.jsx` unchanged).
+  - "Inventory Results" and "Audit Trail" stay **one** sidebar section ("Results") — not split into two — `Dashboard.jsx`'s internal content/logic is unchanged, only relabeled.
+  - The "X of 5" progress indicator is **both**, not either/or: an app-wide completion tracker on the new Home page (Reporting Unit on file / Scope 1/2/3 activity data entered / Results calculated) **and** a separate per-form progress indicator inside `EntryForm.jsx` itself (that form's own fields grouped into 5 sections) — Andrea's direct correction after the first plan draft only included the Home-page one.
+- **Options considered (dark mode):**
+  1. Keep the existing near-black dark palette (`#161513` bg) from D-23/D-24.
+  2. A dark, Granate-tinted maroon palette — "don't use black in any of the palettes... like a dark red."
+- **Chosen:** Option 2 — `--bg: #1E1013`, `--surface: #2B171B`, `--surface-alt: #3A1F24`, `--border: #4D2A30`, `--surface-strong: #150A0C`; `ink`/`slate`/`accent`/`success`/`warning`/`danger` values unchanged and re-verified against the new, darker bg with the brand doc's own luminance contrast script (all ≥7:1, most far higher). Light mode untouched.
+- **Reasoning:** Explicit, direct instruction from Andrea, not an inference — asked for twice in slightly different words ("inverted colors," "don't use black... use like a dark red") to make sure it wasn't lost.
+- **New home-page scope colors:** `--scope-1/2/3` tokens added (slots 0/2/4 of the existing categorical scale) — deliberately separate from `--cat-slot-0..4` so retuning categories later can't silently change the Home pie chart's colors.
+- **Limitation / what this doesn't solve:** No new business logic changed — Match Step, Fan-out Rule, confidence score, run-rate forecast, RLS, and every Hard Rule from D-13/D-20/D-21 carry over unchanged; this is IA/visual surface only. CLAUDE.md's Business Rules "Navigation"/"Activity Data Entry"/"Emissions Dashboard" subsections were rewritten in place to match (no history rewritten in PROGRESS.md or this file).
+- **Scope creep check:** in scope — explicitly requested, scoped down twice via direct clarification (Reporting Unit naming; dual progress indicators) rather than assumed
+- **Spec version bump:** no
+- **Tags:** #g-3 #rebrand #ia #sidebar-nav #dark-mode #progress-indicators #reporting-unit
+
+---
+
+## D-26: Home page visual upgrade — donut chart, value-chain diagram, facilities overview, action center
+
+- **Date:** 2026-12-04
+- **Goal:** G-3
+- **Spec section affected:** none — visual/UX addition on top of Home (itself a D-25 addition, not in the original product-spec.md)
+- **Status:** adopted
+- **Trigger:** After reviewing D-25's Home-page mock-up (screenshots), Andrea asked for Home to be "more visual": a donut chart at minimum (not a plain pie) the user can click into with an actionable "X% of your emissions come from this" callout; a diagram of the facility/value chain showing upstream and downstream operations with scope labels, also clickable; an action center with reduction/mitigation measures for identified high-emitting categories; and a graphic overview of the facilities/organizational boundary.
+- **Confirmed with Andrea via `AskUserQuestion` before building (all her "Recommended" picks):**
+  - Home gets all of this — Results stays the unchanged detail/audit-trail page.
+  - Build **both** a generic value-chain diagram (Upstream → Operations → Downstream) **and** a diagram of the actual 4 facilities — not one or the other.
+  - Action Center's reduction measures come from a **static curated list** per category, not a real tracked-targets/progress system (which would need new schema — out of scope for this pass).
+  - The facilities/organizational-boundary overview is **org-chart-style cards**, not a map (no lat/long data exists for this).
+- **What was built:**
+  - `DonutChart.jsx` replaces `ScopePieChart.jsx` outright (not kept alongside it) — real SVG ring slices (not a CSS conic-gradient background), a center running total, every slice and legend row is a real click target. Click currently navigates to Results; it does not yet deep-link into Results' own Scope filter (flagged as a possible follow-up, not requested).
+  - A "Most of your emissions (X%) come from Scope Y" callout next to the donut.
+  - `ValueChainDiagram.jsx` + `src/lib/valueChainStages.js`: three clickable stages (Upstream/Operations/Downstream) bucketed from each result's `category` string. **This bucketing is a presentation simplification Claude Code invented, not a GHG Protocol Category 1-15 breakdown or a new schema field** — today's data model only classifies by Scope 1/2/3. Purchased Goods & Services/Feed Production/Land Use Change were judged "Upstream," Packaging/Waste "Downstream," everything else defaults to "Operations." Flagged in code comments and PROGRESS.md as provisional; a rigorous split would need a real category→stage field.
+  - `FacilitiesOverview.jsx`: a trunk node ("PurePastures Dairy Cooperative") above a grid of one card per facility, each with its own Scope 1/2/3 mini stacked-bar, built from `facility_reporting_period` + `emissions_results` joined on `activity.facility` — no new schema.
+  - `ActionCenter.jsx` + `src/lib/reductionMeasures.js`: the top 3 emitting categories (by summed `result_tco2e`) each get 1-2 measures from a new static dictionary, same pattern as the existing `labels.js`/`tooltips.js` frontend dictionaries. **The measure text itself is Claude Code's own drafting, not supplied or reviewed by Andrea** — flagged in PROGRESS.md Remaining work as needing a content-accuracy pass before this is relied on by end users.
+  - A top-of-page "immediate call to action" banner (next incomplete checklist item, or a "go to Results" prompt once the inventory is complete).
+- **Reasoning:** A donut/value-chain/facilities/action-center feature set this large, with several genuinely ambiguous calls (what does "the facility or the value chain" diagram actually show; where do reduction measures come from; map vs. cards), was scoped via direct clarification rather than guessed — consistent with how D-25's redesign was handled. A mock-up (screenshots, mocked data) was sent for approval before this save point, per Andrea's own request to review before committing.
+- **Limitation / what this doesn't solve:** No new business logic — Match Step, Fan-out Rule, confidence score, run-rate forecast, and every existing Hard Rule carry over unchanged. Reduction-measure content is unreviewed. Value-chain stage bucketing is a frontend simplification, not certified against any standard. Click-through doesn't deep-link into Results' filters yet.
+- **Scope creep check:** in scope — explicitly requested, scoped down via `AskUserQuestion` rather than assumed (all 4 ambiguous calls resolved before building, not guessed)
+- **Spec version bump:** no
+- **Tags:** #g-3 #home #data-viz #donut #value-chain #action-center #facilities-overview
