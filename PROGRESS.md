@@ -4,9 +4,9 @@
 > anything. Update it at every save point. Replace content — do not append.
 > History lives in git.
 
-**Session:** 7 — Home page visual upgrade (donut, value chain diagram, facilities overview, action center — D-26), on top of session 6's merge + sidebar redesign
-**Last updated:** 2026-12-04 — by Claude Code, session 7
-**Live URL:** https://calm-croquembouche-76181c.netlify.app/ — not yet redeployed with this branch's work; still serving the pre-merge v7.0 build as of this save point. See Remaining work.
+**Session:** 7 — merged + deployed: Home page visual upgrade (donut, value chain diagram, facilities overview, action center — D-26), on top of session 6's merge + sidebar redesign
+**Last updated:** 2026-12-05 — by Claude Code, session 7
+**Live URL:** https://purepastures-datacollection.netlify.app/ — **corrected this save point, see Known issues.** `calm-croquembouche-76181c.netlify.app` no longer exists in the Netlify account at all; `purepastures-datacollection` is the site actually connected to this GitHub repo (confirmed via the merge PR's own `netlify/purepastures-datacollection/deploy-preview` status check and its production deploy's `commit_url` pointing at this repo). Merged to `main` and live as of this save point — env vars (`VITE_SUPABASE_URL`/`VITE_SUPABASE_ANON_KEY`) confirmed correct, deploy state `ready`, secret scan clean.
 
 ## Current state
 
@@ -177,8 +177,8 @@ DECISIONS.md D-25.
 
 ## Remaining work
 
-- [ ] Merge `claude/tool-build-njvj7x` to `main` and confirm auto-deploy to https://calm-croquembouche-76181c.netlify.app/ (or wherever the builder wants it to live — confirm this hasn't changed)
-- [ ] Live acceptance pass against real Supabase data once deployed — all verification this session (merge + redesign) used mocked network responses (sandbox blocks `*.supabase.co`), not a live round-trip
+- [x] Merge `claude/tool-build-njvj7x` to `main` and confirm auto-deploy — done this save point via PR #8, merged to `main` (commit `c865b4c5`), auto-deployed to `purepastures-datacollection` (state `ready`), env vars confirmed correct. See Known issues for the corrected Live URL.
+- [ ] Live acceptance pass against real Supabase data now that it's deployed — all verification through session 7 used mocked network responses (sandbox blocks `*.supabase.co`/`*.netlify.app`), not a live round-trip. The builder should open the live URL and click through Home/Reporting Unit/Activity Data Entry/Results against real data.
 - [ ] Decide `--color-serious` (`#ec835a`, the forecast panel's suppressed-months banner) — kept as-is from Tool B pending builder sign-off
 - [ ] Confirm the derived `success`/`warning`/`danger` token values (DECISIONS.md D-24) visually, now that they're live in the merged + redesigned UI — contrast-checked but not yet explicitly approved by the builder
 - [ ] Decide the fate of Tool B's now-redundant standalone repo (`carbon_dashboard_toolb_dev`) and its own Netlify site — deferred until the merge is confirmed working
@@ -205,10 +205,11 @@ DECISIONS.md D-25.
 - `ScopePieChart.jsx` replaced outright by `DonutChart.jsx` (SVG ring slices, not a CSS conic-gradient) rather than kept alongside it — the builder's "donut as a minimum" made the plain pie obsolete, not an addition.
 - Value-chain upstream/downstream bucketing (`src/lib/valueChainStages.js`) is a new, explicitly-flagged simplification on top of the existing Scope 1/2/3 data model, not a new schema field — categories not explicitly listed default to "Operations" as the safest bucket.
 - Reduction measures are static and curated (`src/lib/reductionMeasures.js`), not tied to any tracked target/progress schema — confirmed explicitly as the simpler of two options offered.
+- Merged `claude/tool-build-njvj7x` into `main` via PR #8 (REST `gh api`, not `gh pr` porcelain — the org's GitHub MCP server was retired this session, GraphQL is refused for Claude Code sessions here) rather than a local fast-forward push, to keep this repo's established PR-per-merge pattern (#3 through #7 were all PRs).
 
 ## Known issues
 
-- Not yet deployed — `main` and the live site still reflect the pre-merge, pre-redesign v7.0 build. This save point is on `claude/tool-build-njvj7x` only.
+- **Live URL corrected this save point** — `https://calm-croquembouche-76181c.netlify.app/` (the URL on record since an earlier session's own correction) no longer exists anywhere in the Netlify account; it was either renamed or is simply gone. The actual site connected to this GitHub repo is **`purepastures-datacollection`** (`https://purepastures-datacollection.netlify.app/`) — confirmed two independent ways: (1) PR #8 got an automatic `netlify/purepastures-datacollection/deploy-preview` status check, which Netlify's GitHub App only posts for a repo it's connected to; (2) that site's post-merge production deploy (`state: ready`) has `commit_url` pointing directly at this repo's merge commit. Its env vars (`VITE_SUPABASE_URL`/`VITE_SUPABASE_ANON_KEY`) already pointed at the correct `ztkgbowwrlszbbfuhkid` Supabase project. A separate, unrelated site named `purepastures-ghg` also still exists in the account (the one from the *original* mixup, now two corrections ago) — do not confuse the two; `purepastures-ghg` is not connected to this repo's auto-deploy.
 - The `success`/`warning`/`danger` palette is a confident proposal, not a builder-confirmed addition to the brand system (carried from D-24, unaffected by this session's redesign).
 - Carried from session 5, still true: this session's sandbox again blocked outbound HTTPS to `*.supabase.co`/`*.netlify.app` (org egress policy) — all verification used mocked network responses instead of a live round-trip.
 - Carried from session 5: two Supabase projects outside this tool's canonical schema remain in the org (`purepastures-ghg`, id `uioxedvoaqtijtrvzxzl`; `acarras-1403's Project`, id `pcjsoczuzfbniwqxgfji`, INACTIVE). Cleanup remains a builder decision.
